@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>sugar rush </title>
+<link href="https://fonts.googleapis.com/css2?family=Chewy&family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+
+<style>
+
+:root {
+  --pink: #ff4f9a;
+  --mint: #2fd6a1;
+  --lemon: #ffd23f;
+  --grape: #8b5cf6;
+  --blue: #3da5ff;
+  --dark: #2f2358;
+  --bg: #e6f4ff;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 0 14px 40px;
+  background: var(--bg);
+  color: var(--dark);
+  font-family: Fredoka, sans-serif;
+}
+
+/* top banner */
+header.top {
+  margin: 0 -14px 18px;
+  padding: 28px 14px 22px;
+  text-align: center;
+  color: white;
+  background: repeating-linear-gradient(-45deg, var(--blue) 0 22px, #78c4ff 22px 44px);
+}
+h1 { font: 400 clamp(2.2rem, 9vw, 4rem) Chewy, cursive; margin: 0; text-shadow: 0 4px 0 #1f6fc0; }
+header.top p { margin: 6px 0 0; font-weight: 600; }
+
+/* gallery */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 18px;
+  max-width: 1000px;
+  margin: 0 auto;
+}
+.card { perspective: 700px; background: none; border: 0; padding: 0; aspect-ratio: 1; cursor: pointer; position: relative; font: inherit; }
+.card-inner { position: absolute; inset: 0; transition: transform 0.5s; transform-style: preserve-3d; }
+.card.flip .card-inner { transform: rotateY(180deg); }
+.card-front, .card-back {
+  position: absolute; inset: 0;
+  backface-visibility: hidden;
+  border: 4px solid white;
+  border-radius: 14px;
+  box-shadow: 0 6px 0 #2b7fd1;
+  overflow: hidden;
+}
+.card-front img { width: 100%; height: 100%; object-fit: cover; display: block; background: var(--lemon); }
+.card-back {
+  transform: rotateY(180deg);
+  background: repeating-linear-gradient(45deg, #5cc0ff 0 14px, #a5dcff 14px 28px);
+  display: grid; place-items: center; text-align: center;
+  font: 400 1.3rem Chewy;
+  padding: 8px;
+}
+.card.done::after {
+  content: "✓";
+  position: absolute; right: -8px; top: -8px;
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  background: var(--mint); color: white; font-weight: 700;
+  display: grid; place-items: center;
+  border: 3px solid white;
+  z-index: 2;
+}
+
+/* popup that holds the game */
+.overlay {
+  position: fixed; inset: 0;
+  background: rgba(32, 40, 100, 0.72);
+  overflow: auto;
+  z-index: 10;
+  padding: 12px;
+}
+.overlay[hidden] { display: none; }
+.game-box {
+  max-width: 440px;
+  margin: 0 auto;
+  background: var(--bg);
+  border: 4px solid white;
+  border-radius: 22px;
+  padding: 14px;
+  box-shadow: 0 8px 0 #2b7fd1;
+}
+.game-box header { display: flex; justify-content: space-between; align-items: center; }
+.game-box h2 { font: 400 1.7rem Chewy; margin: 0; }
+.game-box p { margin: 4px 0 10px; }
+.close-btn { border: 0; background: var(--dark); color: white; width: 38px; height: 38px; border-radius: 50%; cursor: pointer; }
+.hud { display: flex; justify-content: space-between; font-weight: 600; margin-bottom: 6px; }
+.meter { height: 12px; background: white; border-radius: 6px; border: 2px solid var(--dark); overflow: hidden; margin-bottom: 10px; }
+.meter div { height: 100%; width: 0; background: linear-gradient(90deg, var(--blue), var(--mint)); }
+
+
+.arena {
+  position: relative;
+  height: min(56vh, 380px);
+  background: white;
+  border: 3px solid var(--dark);
+  border-radius: 18px;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+}
+
+/* buttons */
+.btn { border: 0; border-radius: 14px; padding: 14px 28px; font: 700 1.2rem Fredoka, sans-serif; background: var(--pink); color: white; box-shadow: 0 4px 0 #b0286a; cursor: pointer; }
+.btn.blue { background: var(--blue); box-shadow: 0 4px 0 #1f6fc0; margin-left: 8px; }
+.arena > .btn { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); }
+.arena > #start { bottom: auto; top: 50%; transform: translate(-50%, -50%); font-size: 1.6rem; }
+#message { text-align: center; margin-top: 12px; }
+.result-text { font: 400 1.5rem Chewy; margin: 0 0 10px; }
+
+/* stuff inside the games */
+.gumdrop { position: absolute; border: 0; border-radius: 50%; font-size: 1.7rem; display: grid; place-items: center; }
+.falling { position: absolute; font-size: 28px; pointer-events: none; }
+.basket { position: absolute; bottom: 4px; font-size: 44px; pointer-events: none; }
+.big-text { position: absolute; top: 14%; left: 0; right: 0; text-align: center; font: 400 2.6rem Chewy; }
+.big-text.huge { font-size: 5.5rem; top: 8%; }
+.answers { position: absolute; left: 10px; right: 10px; bottom: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.answers.three { grid-template-columns: repeat(3, 1fr); }
+.answer-btn { border: 0; border-radius: 14px; padding: 14px 6px; font: 700 1.4rem Fredoka, sans-serif; background: var(--pink); color: white; box-shadow: 0 4px 0 #b0286a; cursor: pointer; }
+.answer-btn:disabled { opacity: 0.35; }
+.swatches .answer-btn { height: 58px; border: 3px solid white; }
+
+.grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; padding: 12px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 10px; }
+.grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 10px; }
+.grid-btn { border: 0; border-radius: 14px; background: #cfe9ff; font: 700 1.7rem Fredoka, sans-serif; color: var(--dark); cursor: pointer; }
+.grid-btn.open { background: #fff2a8; }
+
+.hole { border: 0; border-radius: 50%; background: #3e4f8f; font-size: 2.4rem; box-shadow: inset 0 6px 0 var(--dark); }
+.pad { border: 0; border-radius: 18px; opacity: 0.5; }
+.pad.lit { opacity: 1; }
+.zone { position: absolute; top: 30%; height: 50px; background: var(--mint); border-radius: 10px; border: 3px solid var(--dark); }
+.marker { position: absolute; top: calc(30% - 12px); width: 6px; height: 74px; background: var(--dark); border-radius: 3px; }
+.ring { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); border: 4px dashed var(--blue); border-radius: 50%; }
+.bubble { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(circle at 30% 30%, #ffd1e6, var(--pink)); }
+.block { position: absolute; border-radius: 6px; border: 2px solid var(--dark); }
+.candy-btn { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); font-size: 5.5rem; background: none; border: 0; cursor: pointer; }
+.info { position: absolute; top: 8px; left: 0; right: 0; text-align: center; font-weight: 600; }
+
+
+.confetti { position: fixed; top: -40px; font-size: 26px; animation: fall 1.8s ease-in forwards; pointer-events: none; z-index: 20; }
+@keyframes fall { to { transform: translateY(110vh) rotate(360deg); } }
+</style>
+</head>
+
+<body>
+<header class="top">
+  <h1>callo gallery </h1>
+  <p>tap a photo to flip it into a minigame <span id="progress"></span></p>
+</header>
+
+<div class="grid" id="gallery"></div>
+<div class="overlay" id="overlay" hidden></div>
+
+<script>
+
+var colors = ['#ff4f9a', '#2fd6a1', '#ffd23f', '#8b5cf6', '#ff8a3d', '#4cc9f0'];
+var colorNames = [['pink', '#ff4f9a'], ['mint', '#2fd6a1'], ['lemon', '#ffd23f'], ['grape', '#a98bff']];
+var pairs = [['🍬', '🍭'], ['🍩', '🍪'], ['🍫', '🍰'], ['🧁', '🍮']];
+
+var score = 0;
+var target = 180;
+var timeLeft = 0;
+var running = false;
+var timers = [];      
+var arena;
+var currentIndex = 0;
+var finished = [];
+var cards = [];
+
+
+
+
+
+function randomInt(min, max) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+
+function randomItem(list) {
+  return list[randomInt(0, list.length - 1)];
+}
+
+
+function shuffle(list) {
+  var copy = list.slice();
+  copy.sort(function () { return Math.random() - 0.5; });
+  return copy;
+}
+
+
+function makeEl(tag, className, text, parent) {
+  var el = document.createElement(tag);
+  if (className) { el.className = className; }
+  if (text !== undefined) { el.innerHTML = text; }
+  if (parent) { parent.appendChild(el); }
+  return el;
+}
+
+function runLater(fn, ms) {
+  var id = setTimeout(function () { if (running) { fn(); } }, ms);
+  timers.push(id);
+}
+function runEvery(fn, ms) {
+  var id = setInterval(function () { if (running) { fn(); } }, ms);
+  timers.push(id);
+}
+
+
+function stopAll() {
+  running = false;
+  for (var i = 0; i < timers.length; i++) {
+    clearTimeout(timers[i]);
+    clearInterval(timers[i]);
+  }
+  timers = [];
+}
+
+
+function addScore(amount) {
+  if (!running) { return; }
+  score = score + amount;
+  if (score < 0) { score = 0; }
+  document.getElementById('score').textContent = score;
+  document.getElementById('bar').style.width = Math.min(100, score / target * 100) + '%';
+  if (score >= target) { endGame(true, ''); }
+}
+
+
+//  18 games 
+
+
+function gumdropPop() {
+  runEvery(function () {
+    var size = randomInt(46, 66);
+    var gum = makeEl('button', 'gumdrop', randomItem(['🍬', '🍭', '🍩', '🍪', '🧁']), arena);
+    gum.style.width = size + 'px';
+    gum.style.height = size + 'px';
+    gum.style.left = randomInt(0, arena.clientWidth - size) + 'px';
+    gum.style.top = randomInt(0, arena.clientHeight - size) + 'px';
+    gum.style.background = randomItem(colors);
+    gum.addEventListener('pointerdown', function () {
+      gum.remove();
+      addScore(10);
+    });
+    runLater(function () { gum.remove(); }, 1300);
+  }, 600);
+}
+
+
+function lollipopChase() {
+  var pop = makeEl('button', 'gumdrop', '🍭', arena);
+  pop.style.background = 'transparent';
+
+  function movePop() {
+    var size = Math.max(40, 76 - score * 2);
+    pop.style.width = size + 'px';
+    pop.style.height = size + 'px';
+    pop.style.fontSize = (size * 0.7) + 'px';
+    pop.style.left = randomInt(0, arena.clientWidth - size) + 'px';
+    pop.style.top = randomInt(0, arena.clientHeight - size) + 'px';
+  }
+  movePop();
+
+  pop.addEventListener('pointerdown', function () {
+    addScore(1);
+    movePop();
+  });
+  runEvery(movePop, 1200);
+}
+
+function jellybeanCatch() {
+  var basket = makeEl('div', 'basket', '🧺', arena);
+  var basketX = arena.clientWidth / 2;
+  var things = [];
+
+  function moveBasket(e) {
+    basketX = e.clientX - arena.getBoundingClientRect().left;
+  }
+  arena.addEventListener('pointermove', moveBasket);
+  arena.addEventListener('pointerdown', moveBasket);
+
+  runEvery(function () {
+    var isBroccoli = Math.random() < 0.2;
+    var emoji = '🥦';
+    if (!isBroccoli) { emoji = randomItem(['🫘', '🍬', '🍫']); }
+    things.push({
+      el: makeEl('div', 'falling', emoji, arena),
+      x: randomInt(20, arena.clientWidth - 20),
+      y: -30,
+      speed: randomInt(4, 7) + score / 60,
+      bad: isBroccoli
+    });
+  }, 600);
+
+
+  runEvery(function () {
+    basket.style.left = (basketX - 30) + 'px';
+    for (var i = things.length - 1; i >= 0; i--) {
+      var t = things[i];
+      t.y = t.y + t.speed;
+      t.el.style.left = (t.x - 14) + 'px';
+      t.el.style.top = t.y + 'px';
+      var caught = t.y > arena.clientHeight - 52 && t.y < arena.clientHeight - 12 && Math.abs(t.x - basketX) < 40;
+      if (caught) {
+        if (t.bad) { addScore(-20); } else { addScore(10); }
+      }
+      if (caught || t.y > arena.clientHeight) {
+        t.el.remove();
+        things.splice(i, 1);
+      }
+    }
+  }, 30);
+}
+
+
+function memoryMatch() {
+  arena.classList.add('grid3');
+  var emojis = ['🍬', '🍭', '🍫', '🍩', '🧁', '🍪'];
+  var deck = shuffle(emojis.concat(emojis));
+  var flipped = [];
+  var locked = false;
+
+  function hideCards() {
+    for (var i = 0; i < flipped.length; i++) {
+      flipped[i].textContent = '?';
+      flipped[i].classList.remove('open');
+    }
+    flipped = [];
+    locked = false;
+  }
+
+  function makeMemoryCard(emoji) {
+    var btn = makeEl('button', 'grid-btn', '?', arena);
+    btn.addEventListener('click', function () {
+      if (locked || btn.classList.contains('open')) { return; }
+      btn.textContent = emoji;
+      btn.classList.add('open');
+      flipped.push(btn);
+      if (flipped.length === 2) {
+        if (flipped[0].textContent === flipped[1].textContent) {
+          flipped = [];
+          addScore(3);
+        } else {
+          locked = true;
+          runLater(hideCards, 600);
+        }
+      }
+    });
+  }
+
+  for (var i = 0; i < deck.length; i++) { makeMemoryCard(deck[i]); }
+}
+
+
+function candyCaneTiming() {
+  arena.style.background = 'repeating-linear-gradient(45deg, #fff 0 18px, #ffc2dc 18px 36px)';
+  var zoneWidth = 76;
+  var zone = makeEl('div', 'zone', '', arena);
+  var marker = makeEl('div', 'marker', '', arena);
+  var tapBtn = makeEl('button', 'btn', 'tap!', arena);
+  var position = 0;
+  var direction = 1;
+  var speed = 7;
+
+  function moveZone() {
+    zone.style.width = zoneWidth + 'px';
+    zone.style.left = randomInt(14, arena.clientWidth - zoneWidth - 14) + 'px';
+  }
+  moveZone();
+
+  runEvery(function () {
+    position = position + direction * speed;
+    if (position > arena.clientWidth - 6) { position = arena.clientWidth - 6; direction = -1; }
+    if (position < 0) { position = 0; direction = 1; }
+    marker.style.left = position + 'px';
+  }, 30);
+
+  tapBtn.addEventListener('pointerdown', function () {
+    var zoneLeft = zone.offsetLeft;
+    if (position >= zoneLeft - 3 && position <= zoneLeft + zoneWidth) {
+      addScore(30);
+      speed = speed + 1;
+      moveZone();
+    } else {
+      addScore(-10);
+    }
+  });
+}
+
+
+function gummyWhack() {
+  arena.classList.add('grid3');
+  var holes = [];
+  for (var i = 0; i < 9; i++) {
+    holes.push(makeEl('button', 'hole', '', arena));
+  }
+
+  runEvery(function () {
+    var hole = randomItem(holes);
+    if (hole.textContent !== '') { return; }
+    var isBad = Math.random() < 0.2;
+    var emoji = '🐻';
+    if (isBad) { emoji = '🥦'; }
+    hole.textContent = emoji;
+    hole.onpointerdown = function () {
+      if (hole.textContent === '') { return; }
+      if (isBad) { addScore(-20); } else { addScore(20); }
+      hole.textContent = '';
+    };
+    runLater(function () {
+      if (hole.textContent === emoji) { hole.textContent = ''; }
+    }, 950);
+  }, 600);
+}
+
+
+function sweetMath() {
+  var question = makeEl('div', 'big-text', '', arena);
+  var answers = makeEl('div', 'answers', '', arena);
+
+  function makeAnswerButton(number, right) {
+    var btn = makeEl('button', 'answer-btn', number, answers);
+    btn.addEventListener('click', function () {
+      if (number === right) { addScore(10); } else { addScore(-10); }
+      newQuestion();
+    });
+  }
+
+  function newQuestion() {
+    var a = randomInt(5, 15);
+    var b = randomInt(2, a);
+    var isPlus = Math.random() < 0.5;
+    var right = a - b;
+    var sign = ' − ';
+    if (isPlus) { right = a + b; sign = ' + '; }
+    question.textContent = a + sign + b;
+
+    // make 3 wrong answers
+    var options = [right];
+    while (options.length < 4) {
+      var fake = Math.max(0, right + randomInt(-4, 4));
+      if (options.indexOf(fake) === -1) { options.push(fake); }
+    }
+
+    answers.innerHTML = '';
+    var mixed = shuffle(options);
+    for (var i = 0; i < mixed.length; i++) { makeAnswerButton(mixed[i], right); }
+  }
+  newQuestion();
+}
+
+
+function cookieStacker() {
+  var layerHeight = 18;
+  var blockWidth = 150;
+  var baseLeft = (arena.clientWidth - blockWidth) / 2;
+  var level = 0;
+  var x = 0;
+  var direction = 1;
+  var speed = 5;
+  var current;
+
+  function newBlock() {
+    current = makeEl('div', 'block', '', arena);
+    current.style.width = blockWidth + 'px';
+    current.style.height = (layerHeight - 2) + 'px';
+    current.style.bottom = (level * layerHeight) + 'px';
+    current.style.background = colors[level % colors.length];
+  }
+  newBlock();
+
+  runEvery(function () {
+    x = x + direction * speed;
+    if (x > arena.clientWidth - blockWidth) { x = arena.clientWidth - blockWidth; direction = -1; }
+    if (x < 0) { x = 0; direction = 1; }
+    current.style.left = x + 'px';
+  }, 30);
+
+  arena.addEventListener('pointerdown', function () {
+    if (!running) { return; }
+    var overlap = Math.min(x + blockWidth, baseLeft + blockWidth) - Math.max(x, baseLeft);
+    if (overlap <= 4) {
+      endGame(false, 'the stack fell over!');
+      return;
+    }
+    baseLeft = Math.max(x, baseLeft);
+    blockWidth = overlap;
+    current.style.left = baseLeft + 'px';
+    current.style.width = blockWidth + 'px';
+    level++;
+    speed = speed + 0.2;
+    addScore(1);
+    newBlock();
+  });
+}
+
+
+function colorMatch() {
+  arena.style.background = '#2a2f6b';
+  var word = makeEl('div', 'big-text', '', arena);
+  var answers = makeEl('div', 'answers swatches', '', arena);
+  var inkColor;
+
+  function newWord() {
+    inkColor = randomItem(colorNames);
+    word.textContent = randomItem(colorNames)[0];
+    word.style.color = inkColor[1];
+  }
+
+  function makeSwatch(colorInfo) {
+    var btn = makeEl('button', 'answer-btn', '', answers);
+    btn.style.background = colorInfo[1];
+    btn.addEventListener('click', function () {
+      if (colorInfo === inkColor) { addScore(10); } else { addScore(-10); }
+      newWord();
+    });
+  }
+
+  for (var i = 0; i < colorNames.length; i++) { makeSwatch(colorNames[i]); }
+  newWord();
+}
+
+
+function candySimon() {
+  arena.classList.add('grid2');
+  var pads = [];
+  var sequence = [];
+  var step = 0;
+  var locked = true;
+
+  function flash(index) {
+    pads[index].classList.add('lit');
+    runLater(function () { pads[index].classList.remove('lit'); }, 320);
+  }
+
+  function showStep(k) {
+    runLater(function () { flash(sequence[k]); }, 600 + k * 600);
+  }
+
+  function nextRound() {
+    locked = true;
+    sequence.push(randomInt(0, 3));
+    step = 0;
+    for (var k = 0; k < sequence.length; k++) { showStep(k); }
+    runLater(function () { locked = false; }, 600 + sequence.length * 600);
+  }
+
+  function makePad(index) {
+    var pad = makeEl('button', 'pad', '', arena);
+    pad.style.background = colors[index];
+    pad.addEventListener('pointerdown', function () {
+      if (locked) { return; }
+      flash(index);
+      if (index !== sequence[step]) {
+        endGame(false, 'wrong candy!');
+        return;
+      }
+      step++;
+      if (step === sequence.length) {
+        locked = true;
+        addScore(3);
+        runLater(nextRound, 700);
+      }
+    });
+    pads.push(pad);
+  }
+
+  for (var i = 0; i < 4; i++) { makePad(i); }
+  nextRound();
+}
+
+
+function sweetOrSalty() {
+  var sweets = ['🍭', '🍬', '🍫', '🍩', '🧁', '🍪'];
+  var salty = ['🥨', '🍟', '🥒', '🧀', '🌭', '🥓'];
+  var item = makeEl('div', 'big-text huge', '', arena);
+  var answers = makeEl('div', 'answers', '', arena);
+  var isSweet;
+
+  function newItem() {
+    isSweet = Math.random() < 0.5;
+    if (isSweet) { item.textContent = randomItem(sweets); }
+    else { item.textContent = randomItem(salty); }
+  }
+
+  function makeChoice(label, value) {
+    var btn = makeEl('button', 'answer-btn', label, answers);
+    btn.addEventListener('click', function () {
+      if (value === isSweet) { addScore(10); } else { addScore(-10); }
+      newItem();
+    });
+  }
+
+  makeChoice('sweet', true);
+  makeChoice('salty', false);
+  newItem();
+}
+
+function sprinkleDodge() {
+  var player = makeEl('div', 'falling', '🍧', arena);
+  player.style.fontSize = '36px';
+  player.style.bottom = '6px';
+  var playerX = arena.clientWidth / 2;
+  var broccoli = [];
+
+  function movePlayer(e) {
+    playerX = e.clientX - arena.getBoundingClientRect().left;
+  }
+  arena.addEventListener('pointermove', movePlayer);
+  arena.addEventListener('pointerdown', movePlayer);
+
+
+  runEvery(function () { addScore(10); }, 1000);
+
+  runEvery(function () {
+    broccoli.push({
+      el: makeEl('div', 'falling', '🥦', arena),
+      x: randomInt(16, arena.clientWidth - 16),
+      y: -30,
+      speed: randomInt(5, 8)
+    });
+  }, 380);
+
+  runEvery(function () {
+    player.style.left = (playerX - 18) + 'px';
+    for (var i = 0; i < broccoli.length; i++) {
+      var b = broccoli[i];
+      b.y = b.y + b.speed;
+      b.el.style.left = (b.x - 14) + 'px';
+      b.el.style.top = b.y + 'px';
+      if (b.y > arena.clientHeight - 44 && b.y < arena.clientHeight - 6 && Math.abs(b.x - playerX) < 26) {
+        endGame(false, 'splat! the broccoli got you.');
+      }
+    }
+  }, 30);
+}
+
+
+function oddOneOut() {
+  arena.classList.add('grid4');
+
+  function makeOddButton(emoji, isOdd) {
+    var btn = makeEl('button', 'grid-btn open', emoji, arena);
+    btn.addEventListener('click', function () {
+      if (isOdd) { addScore(10); } else { addScore(-10); }
+      newRound();
+    });
+  }
+
+  function newRound() {
+    arena.innerHTML = '';
+    var pair = randomItem(pairs);
+    var oddSpot = randomInt(0, 15);
+    for (var i = 0; i < 16; i++) {
+      if (i === oddSpot) { makeOddButton(pair[1], true); }
+      else { makeOddButton(pair[0], false); }
+    }
+  }
+  newRound();
+}
+
+
+function bubblegumBlower() {
+  var ring = makeEl('div', 'ring', '', arena);
+  var bubble = makeEl('div', 'bubble', '', arena);
+  var blowBtn = makeEl('button', 'btn', 'hold to blow', arena);
+  var size = 20;
+  var ringSize = 0;
+  var holding = false;
+
+  function newRing() {
+    ringSize = randomInt(90, 150);
+    ring.style.width = ringSize + 'px';
+    ring.style.height = ringSize + 'px';
+  }
+  newRing();
+
+  blowBtn.addEventListener('pointerdown', function (e) {
+    holding = true;
+    blowBtn.setPointerCapture(e.pointerId);
+  });
+
+  function letGo() {
+    if (!holding) { return; }
+    holding = false;
+    if (Math.abs(size - ringSize) <= 10) {
+      addScore(30);
+      newRing();
+    } else {
+      addScore(-10);
+    }
+    size = 20;
+  }
+  blowBtn.addEventListener('pointerup', letGo);
+  blowBtn.addEventListener('pointercancel', letGo);
+
+  runEvery(function () {
+    if (holding) {
+      size = size + 2.7;
+      if (size > 200) {
+        holding = false;
+        size = 20;
+        addScore(-10);
+      }
+    }
+    bubble.style.width = size + 'px';
+    bubble.style.height = size + 'px';
+  }, 30);
+}
+
+
+function unwrapRace() {
+  var candy = makeEl('div', 'big-text huge', '🍬', arena);
+  var answers = makeEl('div', 'answers', '', arena);
+  var lastSide = '';
+
+  function makeSide(side, label) {
+    var btn = makeEl('button', 'answer-btn', label, answers);
+    btn.addEventListener('pointerdown', function () {
+      if (side === lastSide) { return; }
+      lastSide = side;
+      addScore(1);
+      candy.style.transform = 'rotate(' + (score * 20) + 'deg)';
+    });
+  }
+
+  makeSide('left', '◀');
+  makeSide('right', '▶');
+}
+
+
+function candyFactory() {
+  var bank = 0;
+  var tapPower = 1;
+  var helpers = 0;
+  var candy = makeEl('button', 'candy-btn', '🍬', arena);
+  var info = makeEl('div', 'info', '', arena);
+  var shop = makeEl('div', 'answers', '', arena);
+
+  function showInfo() {
+    info.textContent = 'bank ' + bank + ' · tap ' + tapPower + ' · helpers ' + helpers;
+  }
+
+  function earn(amount) {
+    bank = bank + amount;
+    addScore(amount);
+    showInfo();
+  }
+
+  candy.addEventListener('pointerdown', function () { earn(tapPower); });
+
+  var tapUpgrade = makeEl('button', 'answer-btn', 'stronger tap 15', shop);
+  tapUpgrade.addEventListener('click', function () {
+    if (bank >= 15) { bank = bank - 15; tapPower++; showInfo(); }
+  });
+
+  var helperUpgrade = makeEl('button', 'answer-btn', 'helper 25', shop);
+  helperUpgrade.addEventListener('click', function () {
+    if (bank >= 25) { bank = bank - 25; helpers++; showInfo(); }
+  });
+
+  runEvery(function () { if (helpers > 0) { earn(helpers); } }, 1000);
+  showInfo();
+}
+
+
+function wordScramble() {
+  var words = ['gummy', 'fudge', 'toffee'];
+  var wordNumber = 0;
+  var word = '';
+  var spot = 0;
+  var display = makeEl('div', 'big-text', '', arena);
+  var answers = makeEl('div', 'answers three', '', arena);
+
+  function showWord() {
+    var blanks = '';
+    for (var i = spot; i < word.length; i++) { blanks = blanks + ' _'; }
+    display.textContent = word.slice(0, spot) + blanks;
+  }
+
+  function makeLetter(letter) {
+    var btn = makeEl('button', 'answer-btn', letter, answers);
+    btn.addEventListener('click', function () {
+      if (letter === word[spot]) {
+        btn.disabled = true;
+        spot++;
+        showWord();
+        if (spot === word.length) {
+          wordNumber++;
+          addScore(60);
+          newWord();
+        }
+      } else {
+        addScore(-10);
+      }
+    });
+  }
+
+  function newWord() {
+    word = words[wordNumber % words.length];
+    spot = 0;
+    showWord();
+    answers.innerHTML = '';
+    var letters = shuffle(word.split(''));
+    for (var i = 0; i < letters.length; i++) { makeLetter(letters[i]); }
+  }
+  newWord();
+}
+
+
+function numberOrder() {
+  arena.classList.add('grid3');
+  var next = 1;
+
+  function makeNumber(num) {
+    var btn = makeEl('button', 'grid-btn open', num, arena);
+    btn.addEventListener('click', function () {
+      if (num === next) {
+        btn.disabled = true;
+        btn.style.opacity = 0.3;
+        addScore(20);
+        next++;
+        if (next > 9) { newRound(); }
+      } else {
+        addScore(-10);
+      }
+    });
+  }
+
+  function newRound() {
+    arena.innerHTML = '';
+    next = 1;
+    var nums = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    for (var i = 0; i < nums.length; i++) { makeNumber(nums[i]); }
+  }
+  newRound();
+}
+
+
+
+var games = [
+  { name: 'mini 1',  target: 180, time: 35, play: gumdropPop,      help: 'tap the sweets before they melt' },
+  { name: 'mini 2',  target: 18,  time: 22, play: lollipopChase,   help: 'catch the runaway lollipop' },
+  { name: 'mini 3',  target: 180, time: 45, play: jellybeanCatch,  help: 'catch the sweets, dodge the broccoli' },
+  { name: 'mini 4',  target: 18,  time: 60, play: memoryMatch,     help: 'find all the pairs' },
+  { name: 'mini 5',  target: 180, time: 40, play: candyCaneTiming, help: 'tap when the marker is in the green zone' },
+  { name: 'mini 6',  target: 180, time: 32, play: gummyWhack,      help: 'whack the bears, not the broccoli' },
+  { name: 'mini 7',  target: 180, time: 75, play: sweetMath,       help: 'pick the right answer' },
+  { name: 'mini 8',  target: 18,  time: 0,  play: cookieStacker,   help: 'stack the blocks without missing' },
+  { name: 'mini 9',  target: 180, time: 45, play: colorMatch,      help: 'tap the ink color, not the word' },
+  { name: 'mini 10', target: 18,  time: 0,  play: candySimon,      help: 'copy the flashing pattern' },
+  { name: 'mini 11', target: 180, time: 40, play: sweetOrSalty,    help: 'sort each snack' },
+  { name: 'mini 12', target: 180, time: 0,  play: sprinkleDodge,   help: 'dodge the broccoli and survive' },
+  { name: 'mini 13', target: 180, time: 45, play: oddOneOut,       help: 'tap the one that does not match' },
+  { name: 'mini 14', target: 180, time: 40, play: bubblegumBlower, help: 'hold to blow, let go inside the ring' },
+  { name: 'mini 15', target: 18,  time: 9,  play: unwrapRace,      help: 'tap left and right back and forth' },
+  { name: 'mini 16', target: 180, time: 90, play: candyFactory,    help: 'tap the candy and buy upgrades' },
+  { name: 'mini 17', target: 180, time: 60, play: wordScramble,    help: 'tap the letters in order' },
+  { name: 'mini 18', target: 180, time: 30, play: numberOrder,     help: 'tap the numbers in order' }
+];
+
+
+
+function loadProgress() {
+  for (var i = 0; i < games.length; i++) { finished.push(false); }
+  try {
+    var saved = JSON.parse(localStorage.getItem('sugarRushDone'));
+    if (saved) { finished = saved; }
+  } catch (err) {
+    // if this doesnt work
+  }
+}
+
+function saveProgress() {
+  try {
+    localStorage.setItem('sugarRushDone', JSON.stringify(finished));
+  } catch (err) {}
+}
+
+function updateProgress() {
+  var count = 0;
+  for (var i = 0; i < finished.length; i++) {
+    if (finished[i]) { count++; }
+  }
+  document.getElementById('progress').textContent = count + ' of 18 done.';
+}
+
+
+
+function makeCard(index) {
+  var html = '<div class="card-inner">' +
+             '<div class="card-front"><img src="call' + (index + 1) + '.jpg" alt="photo ' + (index + 1) + '"></div>' +
+             '<div class="card-back">' + games[index].name + '</div>' +
+             '</div>';
+  var card = makeEl('button', 'card', html, document.getElementById('gallery'));
+  if (finished[index]) { card.classList.add('done'); }
+
+  card.addEventListener('click', function () {
+    card.classList.add('flip');
+    setTimeout(function () { openGame(index); }, 480);
+  });
+  return card;
+}
+
+loadProgress();
+for (var i = 0; i < games.length; i++) { cards.push(makeCard(i)); }
+updateProgress();
+
+
+
+function openGame(index) {
+  currentIndex = index;
+  var game = games[index];
+  var overlay = document.getElementById('overlay');
+  overlay.hidden = false;
+  overlay.innerHTML =
+    '<div class="game-box">' +
+      '<header><h2>' + game.name + '</h2><button class="close-btn" id="closeBtn">✕</button></header>' +
+      '<p>' + game.help + '</p>' +
+      '<div class="hud"><span>score: <b id="score">0</b></span><span id="time"></span></div>' +
+      '<div class="meter"><div id="bar"></div></div>' +
+      '<div class="arena" id="arena"></div>' +
+      '<div id="message"></div>' +
+    '</div>';
+  document.getElementById('closeBtn').addEventListener('click', closeGame);
+  showStartScreen();
+}
+
+function closeGame() {
+  stopAll();
+  document.getElementById('overlay').hidden = true;
+  document.getElementById('overlay').innerHTML = '';
+  cards[currentIndex].classList.remove('flip');
+}
+
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape' && !document.getElementById('overlay').hidden) { closeGame(); }
+});
+
+function showStartScreen() {
+  stopAll();
+  var game = games[currentIndex];
+  score = 0;
+  target = game.target;
+  document.getElementById('message').innerHTML = '';
+  document.getElementById('score').textContent = 0;
+  document.getElementById('bar').style.width = '0';
+  if (game.time > 0) { document.getElementById('time').textContent = 'time: ' + game.time; }
+  else { document.getElementById('time').textContent = ''; }
+
+  // new empty arena each time so the old stuff is gone
+  var newArena = makeEl('div', 'arena');
+  newArena.id = 'arena';
+  document.getElementById('arena').replaceWith(newArena);
+  arena = newArena;
+
+  var startBtn = makeEl('button', 'btn', 'start', arena);
+  startBtn.id = 'start';
+  startBtn.addEventListener('click', startGame);
+}
+
+function startGame() {
+  var game = games[currentIndex];
+  arena.innerHTML = '';
+  score = 0;
+  running = true;
+  timeLeft = game.time;
+
+  // timer for games that have a time limit
+  if (game.time > 0) {
+    runEvery(function () {
+      timeLeft--;
+      document.getElementById('time').textContent = 'time: ' + timeLeft;
+      if (timeLeft <= 0) { endGame(false, ''); }
+    }, 1000);
+  }
+
+  game.play();
+}
+
+function endGame(won, message) {
+  if (!running) { return; }
+  stopAll();
+  arena.style.opacity = 0.5;
+  var text = '';
+  var againText = 'try again';
+
+  if (won) {
+    finished[currentIndex] = true;
+    cards[currentIndex].classList.add('done');
+    saveProgress();
+    updateProgress();
+    confetti();
+    text = 'you win! 🎉';
+    againText = 'play again';
+  } else {
+    text = message;
+    if (text === '') { text = 'time’s up!'; }
+  }
+
+  document.getElementById('message').innerHTML =
+    '<p class="result-text">' + text + '</p>' +
+    '<button class="btn" id="againBtn">' + againText + '</button>' +
+    '<button class="btn blue" id="backBtn">back to gallery</button>';
+  document.getElementById('againBtn').addEventListener('click', showStartScreen);
+  document.getElementById('backBtn').addEventListener('click', closeGame);
+}
+
+function confetti() {
+  for (var i = 0; i < 30; i++) {
+    var piece = makeEl('span', 'confetti', randomItem(['🍬', '🍭', '🍫', '✨', '🍩']), document.body);
+    piece.style.left = randomInt(0, 95) + '%';
+    piece.style.animationDelay = randomInt(0, 600) + 'ms';
+    removeLater(piece);
+  }
+}
+
+function removeLater(piece) {
+  setTimeout(function () { piece.remove(); }, 2600);
+}
+</script>
+</body>
+</html>
